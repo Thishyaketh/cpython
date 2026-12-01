@@ -469,13 +469,34 @@ class ListTest(list_tests.CommonTest):
         with self.assertRaises(TypeError):
             [1, "a"].min()
 
-        # mutation during key evaluation should not crash
+        # mutation during key evaluation matches builtin max()/min()
         mutating = [3, 1, 2]
         def shrink(x):
             if x == 1:
                 mutating.clear()
             return x
         self.assertEqual(mutating.max(key=shrink), 3)
+
+        # mutation during comparison (__gt__ / __lt__) does not crash
+        # and matches index-based list iteration semantics
+        class MutatingItem:
+            def __init__(self, val, target):
+                self.val = val
+                self.target = target
+            def __gt__(self, other):
+                self.target.clear()
+                return self.val > other.val
+            def __lt__(self, other):
+                self.target.clear()
+                return self.val < other.val
+
+        items_max = []
+        items_max.extend([MutatingItem(1, items_max), MutatingItem(5, items_max), MutatingItem(10, items_max)])
+        self.assertEqual(items_max.max().val, 5)
+
+        items_min = []
+        items_min.extend([MutatingItem(10, items_min), MutatingItem(5, items_min), MutatingItem(1, items_min)])
+        self.assertEqual(items_min.min().val, 5)
 
 
 if __name__ == "__main__":
