@@ -428,6 +428,55 @@ class ListTest(list_tests.CommonTest):
 
         self.assertEqual(foo(list(range(10))), 45)
 
+    def test_max_min(self):
+        data = [10, 20, 5, 30]
+        self.assertEqual(data.max(), 30)
+        self.assertEqual(data.min(), 5)
+        self.assertEqual([42].max(), 42)
+        self.assertEqual([42].min(), 42)
+
+        # key function and key=None
+        words = ["pear", "fig", "apple", "kiwi"]
+        self.assertEqual(words.max(key=len), "apple")
+        self.assertEqual(words.min(key=len), "fig")
+        self.assertEqual(data.max(key=None), 30)
+        self.assertEqual(data.min(key=None), 5)
+
+        # stability on ties (first element wins, matching builtin max/min)
+        pairs = [(1, "first"), (2, "a"), (2, "b"), (1, "second")]
+        self.assertEqual(pairs.max(key=lambda x: x[0]), (2, "a"))
+        self.assertEqual(pairs.min(key=lambda x: x[0]), (1, "first"))
+
+        # empty list with and without default
+        self.assertEqual([].max(default=-1), -1)
+        self.assertEqual([].min(default=-1), -1)
+        self.assertIsNone([].max(default=None))
+        self.assertIsNone([].min(default=None))
+        with self.assertRaises(ValueError):
+            [].max()
+        with self.assertRaises(ValueError):
+            [].min()
+
+        # keyword-only arguments
+        with self.assertRaises(TypeError):
+            data.max(abs)
+        with self.assertRaises(TypeError):
+            data.min(abs)
+
+        # incompatible types
+        with self.assertRaises(TypeError):
+            [1, "a"].max()
+        with self.assertRaises(TypeError):
+            [1, "a"].min()
+
+        # mutation during key evaluation should not crash
+        mutating = [3, 1, 2]
+        def shrink(x):
+            if x == 1:
+                mutating.clear()
+            return x
+        self.assertEqual(mutating.max(key=shrink), 3)
+
 
 if __name__ == "__main__":
     unittest.main()

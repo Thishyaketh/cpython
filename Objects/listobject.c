@@ -3674,6 +3674,116 @@ list___sizeof___impl(PyListObject *self)
     return PyLong_FromSize_t(res);
 }
 
+static PyObject *
+list_min_max(PyListObject *self, PyObject *keyfunc, PyObject *defaultval, int op)
+{
+    const char *name = (op == Py_LT) ? "min" : "max";
+    PyObject *bestitem = NULL;
+    PyObject *bestval = NULL;
+
+    if (keyfunc == Py_None) {
+        keyfunc = NULL;
+    }
+
+    for (Py_ssize_t i = 0; ; i++) {
+        PyObject *item = list_get_item_ref(self, i);
+        if (item == NULL) {
+            break;
+        }
+
+        PyObject *val;
+        if (keyfunc != NULL) {
+            val = PyObject_CallOneArg(keyfunc, item);
+            if (val == NULL) {
+                Py_DECREF(item);
+                goto fail;
+            }
+        }
+        else {
+            val = Py_NewRef(item);
+        }
+
+        if (bestval == NULL) {
+            bestitem = item;
+            bestval = val;
+        }
+        else {
+            int cmp = PyObject_RichCompareBool(val, bestval, op);
+            if (cmp < 0) {
+                Py_DECREF(val);
+                Py_DECREF(item);
+                goto fail;
+            }
+            else if (cmp > 0) {
+                Py_SETREF(bestval, val);
+                Py_SETREF(bestitem, item);
+            }
+            else {
+                Py_DECREF(item);
+                Py_DECREF(val);
+            }
+        }
+    }
+
+    if (bestval == NULL) {
+        if (defaultval != NULL) {
+            return Py_NewRef(defaultval);
+        }
+        PyErr_Format(PyExc_ValueError, "list.%s() called on an empty list", name);
+        return NULL;
+    }
+
+    Py_DECREF(bestval);
+    return bestitem;
+
+fail:
+    Py_XDECREF(bestval);
+    Py_XDECREF(bestitem);
+    return NULL;
+}
+
+/*[clinic input]
+list.max
+
+    *
+    key as keyfunc: object = None
+    default as defaultval: object = NULL
+
+Return the largest item in the list.
+
+With a key function, compare items using the result of calling key
+on each item. If the list is empty and default is provided, return
+default; otherwise raise ValueError.
+[clinic start generated code]*/
+
+static PyObject *
+list_max_impl(PyListObject *self, PyObject *keyfunc, PyObject *defaultval)
+/*[clinic end generated code: output=a06b049c67f55f47 input=1796e752617067bf]*/
+{
+    return list_min_max(self, keyfunc, defaultval, Py_GT);
+}
+
+/*[clinic input]
+list.min
+
+    *
+    key as keyfunc: object = None
+    default as defaultval: object = NULL
+
+Return the smallest item in the list.
+
+With a key function, compare items using the result of calling key
+on each item. If the list is empty and default is provided, return
+default; otherwise raise ValueError.
+[clinic start generated code]*/
+
+static PyObject *
+list_min_impl(PyListObject *self, PyObject *keyfunc, PyObject *defaultval)
+/*[clinic end generated code: output=791f02d6c2884d61 input=38efbe5ffbdd0ecd]*/
+{
+    return list_min_max(self, keyfunc, defaultval, Py_LT);
+}
+
 static PyObject *list_iter(PyObject *seq);
 static PyObject *list_subscript(PyObject*, PyObject*);
 
@@ -3691,6 +3801,8 @@ static PyMethodDef list_methods[] = {
     LIST_REMOVE_METHODDEF
     LIST_INDEX_METHODDEF
     LIST_COUNT_METHODDEF
+    LIST_MAX_METHODDEF
+    LIST_MIN_METHODDEF
     LIST_REVERSE_METHODDEF
     LIST_SORT_METHODDEF
     {"__class_getitem__", Py_GenericAlias, METH_O|METH_CLASS,

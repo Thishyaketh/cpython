@@ -511,6 +511,154 @@ list___sizeof__(PyObject *self, PyObject *Py_UNUSED(ignored))
     return list___sizeof___impl((PyListObject *)self);
 }
 
+PyDoc_STRVAR(list_max__doc__,
+"max($self, /, *, key=None, default=<unrepresentable>)\n"
+"--\n"
+"\n"
+"Return the largest item in the list.\n"
+"\n"
+"With a key function, compare items using the result of calling key\n"
+"on each item. If the list is empty and default is provided, return\n"
+"default; otherwise raise ValueError.");
+
+#define LIST_MAX_METHODDEF    \
+    {"max", _PyCFunction_CAST(list_max), METH_FASTCALL|METH_KEYWORDS, list_max__doc__},
+
+static PyObject *
+list_max_impl(PyListObject *self, PyObject *keyfunc, PyObject *defaultval);
+
+static PyObject *
+list_max(PyObject *self, PyObject *const *args, Py_ssize_t nargs, PyObject *kwnames)
+{
+    PyObject *return_value = NULL;
+    #if defined(Py_BUILD_CORE) && !defined(Py_BUILD_CORE_MODULE)
+
+    #define NUM_KEYWORDS 2
+    static struct {
+        PyGC_Head _this_is_not_used;
+        PyObject_VAR_HEAD
+        Py_hash_t ob_hash;
+        PyObject *ob_item[NUM_KEYWORDS];
+    } _kwtuple = {
+        .ob_base = PyVarObject_HEAD_INIT(&PyTuple_Type, NUM_KEYWORDS)
+        .ob_hash = -1,
+        .ob_item = { &_Py_ID(key), &_Py_ID(default), },
+    };
+    #undef NUM_KEYWORDS
+    #define KWTUPLE (&_kwtuple.ob_base.ob_base)
+
+    #else  // !Py_BUILD_CORE
+    #  define KWTUPLE NULL
+    #endif  // !Py_BUILD_CORE
+
+    static const char * const _keywords[] = {"key", "default", NULL};
+    static _PyArg_Parser _parser = {
+        .keywords = _keywords,
+        .fname = "max",
+        .kwtuple = KWTUPLE,
+    };
+    #undef KWTUPLE
+    PyObject *argsbuf[2];
+    Py_ssize_t noptargs = nargs + (kwnames ? PyTuple_GET_SIZE(kwnames) : 0) - 0;
+    PyObject *keyfunc = Py_None;
+    PyObject *defaultval = NULL;
+
+    args = _PyArg_UnpackKeywords(args, nargs, NULL, kwnames, &_parser,
+            /*minpos*/ 0, /*maxpos*/ 0, /*minkw*/ 0, /*varpos*/ 0, argsbuf);
+    if (!args) {
+        goto exit;
+    }
+    if (!noptargs) {
+        goto skip_optional_kwonly;
+    }
+    if (args[0]) {
+        keyfunc = args[0];
+        if (!--noptargs) {
+            goto skip_optional_kwonly;
+        }
+    }
+    defaultval = args[1];
+skip_optional_kwonly:
+    return_value = list_max_impl((PyListObject *)self, keyfunc, defaultval);
+
+exit:
+    return return_value;
+}
+
+PyDoc_STRVAR(list_min__doc__,
+"min($self, /, *, key=None, default=<unrepresentable>)\n"
+"--\n"
+"\n"
+"Return the smallest item in the list.\n"
+"\n"
+"With a key function, compare items using the result of calling key\n"
+"on each item. If the list is empty and default is provided, return\n"
+"default; otherwise raise ValueError.");
+
+#define LIST_MIN_METHODDEF    \
+    {"min", _PyCFunction_CAST(list_min), METH_FASTCALL|METH_KEYWORDS, list_min__doc__},
+
+static PyObject *
+list_min_impl(PyListObject *self, PyObject *keyfunc, PyObject *defaultval);
+
+static PyObject *
+list_min(PyObject *self, PyObject *const *args, Py_ssize_t nargs, PyObject *kwnames)
+{
+    PyObject *return_value = NULL;
+    #if defined(Py_BUILD_CORE) && !defined(Py_BUILD_CORE_MODULE)
+
+    #define NUM_KEYWORDS 2
+    static struct {
+        PyGC_Head _this_is_not_used;
+        PyObject_VAR_HEAD
+        Py_hash_t ob_hash;
+        PyObject *ob_item[NUM_KEYWORDS];
+    } _kwtuple = {
+        .ob_base = PyVarObject_HEAD_INIT(&PyTuple_Type, NUM_KEYWORDS)
+        .ob_hash = -1,
+        .ob_item = { &_Py_ID(key), &_Py_ID(default), },
+    };
+    #undef NUM_KEYWORDS
+    #define KWTUPLE (&_kwtuple.ob_base.ob_base)
+
+    #else  // !Py_BUILD_CORE
+    #  define KWTUPLE NULL
+    #endif  // !Py_BUILD_CORE
+
+    static const char * const _keywords[] = {"key", "default", NULL};
+    static _PyArg_Parser _parser = {
+        .keywords = _keywords,
+        .fname = "min",
+        .kwtuple = KWTUPLE,
+    };
+    #undef KWTUPLE
+    PyObject *argsbuf[2];
+    Py_ssize_t noptargs = nargs + (kwnames ? PyTuple_GET_SIZE(kwnames) : 0) - 0;
+    PyObject *keyfunc = Py_None;
+    PyObject *defaultval = NULL;
+
+    args = _PyArg_UnpackKeywords(args, nargs, NULL, kwnames, &_parser,
+            /*minpos*/ 0, /*maxpos*/ 0, /*minkw*/ 0, /*varpos*/ 0, argsbuf);
+    if (!args) {
+        goto exit;
+    }
+    if (!noptargs) {
+        goto skip_optional_kwonly;
+    }
+    if (args[0]) {
+        keyfunc = args[0];
+        if (!--noptargs) {
+            goto skip_optional_kwonly;
+        }
+    }
+    defaultval = args[1];
+skip_optional_kwonly:
+    return_value = list_min_impl((PyListObject *)self, keyfunc, defaultval);
+
+exit:
+    return return_value;
+}
+
 PyDoc_STRVAR(list___reversed____doc__,
 "__reversed__($self, /)\n"
 "--\n"
@@ -528,4 +676,4 @@ list___reversed__(PyObject *self, PyObject *Py_UNUSED(ignored))
 {
     return list___reversed___impl((PyListObject *)self);
 }
-/*[clinic end generated code: output=9eab9551fc4cea1c input=a9049054013a1b77]*/
+/*[clinic end generated code: output=4a7ff4e6c75da46d input=a9049054013a1b77]*/

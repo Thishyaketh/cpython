@@ -489,6 +489,48 @@ class TupleTest(seq_tests.CommonTest):
             hash((BrokenHashValueError(),))
         self.assertFalse(hasattr(cm.exception, "__notes__"))
 
+    def test_max_min(self):
+        data = self.type2test([10, 20, 5, 30])
+        self.assertEqual(data.max(), 30)
+        self.assertEqual(data.min(), 5)
+        self.assertEqual(self.type2test([42]).max(), 42)
+        self.assertEqual(self.type2test([42]).min(), 42)
+
+        # key function and key=None
+        words = self.type2test(["pear", "fig", "apple", "kiwi"])
+        self.assertEqual(words.max(key=len), "apple")
+        self.assertEqual(words.min(key=len), "fig")
+        self.assertEqual(data.max(key=None), 30)
+        self.assertEqual(data.min(key=None), 5)
+
+        # stability on ties (first element wins, matching builtin max/min)
+        pairs = self.type2test([(1, "first"), (2, "a"), (2, "b"), (1, "second")])
+        self.assertEqual(pairs.max(key=lambda x: x[0]), (2, "a"))
+        self.assertEqual(pairs.min(key=lambda x: x[0]), (1, "first"))
+
+        # empty tuple with and without default
+        empty = self.type2test()
+        self.assertEqual(empty.max(default=-1), -1)
+        self.assertEqual(empty.min(default=-1), -1)
+        self.assertIsNone(empty.max(default=None))
+        self.assertIsNone(empty.min(default=None))
+        with self.assertRaises(ValueError):
+            empty.max()
+        with self.assertRaises(ValueError):
+            empty.min()
+
+        # keyword-only arguments
+        with self.assertRaises(TypeError):
+            data.max(abs)
+        with self.assertRaises(TypeError):
+            data.min(abs)
+
+        # incompatible types
+        with self.assertRaises(TypeError):
+            self.type2test([1, "a"]).max()
+        with self.assertRaises(TypeError):
+            self.type2test([1, "a"]).min()
+
 # Notes on testing hash codes.  The primary thing is that Python doesn't
 # care about "random" hash codes.  To the contrary, we like them to be
 # very regular when possible, so that the low-order bits are as evenly

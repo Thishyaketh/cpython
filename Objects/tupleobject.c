@@ -965,10 +965,119 @@ is an int and second element is a string.\n\n\
 Tuples also support the form ``tuple[T, ...]`` to indicate\n\
 an arbitrary length tuple of elements of type T.");
 
+static PyObject *
+tuple_min_max(PyTupleObject *self, PyObject *keyfunc, PyObject *defaultval, int op)
+{
+    const char *name = (op == Py_LT) ? "min" : "max";
+    PyObject *bestitem = NULL;
+    PyObject *bestval = NULL;
+    Py_ssize_t n = Py_SIZE(self);
+
+    if (keyfunc == Py_None) {
+        keyfunc = NULL;
+    }
+
+    for (Py_ssize_t i = 0; i < n; i++) {
+        PyObject *item = Py_NewRef(self->ob_item[i]);
+        PyObject *val;
+        if (keyfunc != NULL) {
+            val = PyObject_CallOneArg(keyfunc, item);
+            if (val == NULL) {
+                Py_DECREF(item);
+                goto fail;
+            }
+        }
+        else {
+            val = Py_NewRef(item);
+        }
+
+        if (bestval == NULL) {
+            bestitem = item;
+            bestval = val;
+        }
+        else {
+            int cmp = PyObject_RichCompareBool(val, bestval, op);
+            if (cmp < 0) {
+                Py_DECREF(val);
+                Py_DECREF(item);
+                goto fail;
+            }
+            else if (cmp > 0) {
+                Py_SETREF(bestval, val);
+                Py_SETREF(bestitem, item);
+            }
+            else {
+                Py_DECREF(item);
+                Py_DECREF(val);
+            }
+        }
+    }
+
+    if (bestval == NULL) {
+        if (defaultval != NULL) {
+            return Py_NewRef(defaultval);
+        }
+        PyErr_Format(PyExc_ValueError, "tuple.%s() called on an empty tuple", name);
+        return NULL;
+    }
+
+    Py_DECREF(bestval);
+    return bestitem;
+
+fail:
+    Py_XDECREF(bestval);
+    Py_XDECREF(bestitem);
+    return NULL;
+}
+
+/*[clinic input]
+tuple.max
+
+    *
+    key as keyfunc: object = None
+    default as defaultval: object = NULL
+
+Return the largest item in the tuple.
+
+With a key function, compare items using the result of calling key
+on each item. If the tuple is empty and default is provided, return
+default; otherwise raise ValueError.
+[clinic start generated code]*/
+
+static PyObject *
+tuple_max_impl(PyTupleObject *self, PyObject *keyfunc, PyObject *defaultval)
+/*[clinic end generated code: output=3444d9309784c5af input=e91a5ef9dbf96d5a]*/
+{
+    return tuple_min_max(self, keyfunc, defaultval, Py_GT);
+}
+
+/*[clinic input]
+tuple.min
+
+    *
+    key as keyfunc: object = None
+    default as defaultval: object = NULL
+
+Return the smallest item in the tuple.
+
+With a key function, compare items using the result of calling key
+on each item. If the tuple is empty and default is provided, return
+default; otherwise raise ValueError.
+[clinic start generated code]*/
+
+static PyObject *
+tuple_min_impl(PyTupleObject *self, PyObject *keyfunc, PyObject *defaultval)
+/*[clinic end generated code: output=4436fa26494f9ec1 input=d6db3520953f1790]*/
+{
+    return tuple_min_max(self, keyfunc, defaultval, Py_LT);
+}
+
 static PyMethodDef tuple_methods[] = {
     TUPLE___GETNEWARGS___METHODDEF
     TUPLE_INDEX_METHODDEF
     TUPLE_COUNT_METHODDEF
+    TUPLE_MAX_METHODDEF
+    TUPLE_MIN_METHODDEF
     {"__class_getitem__", Py_GenericAlias, METH_O|METH_CLASS, tuple_class_getitem_doc},
     {NULL,              NULL}           /* sentinel */
 };
